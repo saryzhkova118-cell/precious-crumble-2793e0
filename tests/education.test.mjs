@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID,scryptSync } from 'node:crypto';
+import { handle } from '../netlify/functions/education.mjs';
+import { MATERIALS } from '../server/materials.mjs';
+import { gradeMaterial,publicMaterial } from '../server/core.mjs';
+const origin='https://sample.netlify.app';
+const salt='a'.repeat(32),password='test-password',hash=salt+':'+scryptSync(password,salt,64).toString('hex');
+function mockDb(){
+ const tables={};const table=n=>tables[n]??=([]);
+ const matches=(r,q)=>Object.entries(q).every(([k,v])=>['select','limit','order'].includes(k)||v.startsWith('eq.')&&String(r[k])===v.slice(3)||v.startsWith('gt.')&&String(r[k])>v.slice(3));
+ return {
+   list:async(n,q)=>table(n).filter(r=>matches(r,q)).map(r=>({...r})),
+   insert:async(n,b)=>{const r={id:randomUUID(),created_at:new Date().toISOString(),active:true,...b};table(n).push(r);return [{...r}]},
+   update:async(n,q,b)=>table(n).filter(r=>matches(r,q)).map(r=>Object.assign(r,b)),
+   remove:async(n,q)=>{tables[n]=table(n).filter(r=>!matches(r,q));return []},
+   rate:async()=>true
+ };
+}
+function client(db){
+ let token='';
+ return {call:async(action,body,query='',cross=false)=>{
+ const headers={};if(token)headers.cookie=token;if(body!==undefined){headers.origin=cross?'https://other.invalid':origin;headers['content-type']='application/json'}
+ const res=await handle(new Request(origin+'/api/education/'+action+query,{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body)}),{params:{action},ip:'127.0.0.1'},db,hash);
+ if(res.headers.has('set-cookie'))token=res.headers.get('set-cookie').split(';')[0];
+ return {status:res.status,...await res.json()};
+ }};
+}
+test('Public material strips keys; server marks incorrect answers',()=>{
+ const m=publicMaterial('orfogrammy');
+ assert.equal(m.questions.length,25);
+ assert.equal(m.questions.some(q=>'answer' in q||'hint' in q),false);
+ const answers=Object.fromEntries(MATERIALS.orfogrammy.questions.map(q=>[q.id,q.answer]));
+ assert.equal(gradeMaterial('orfogrammy',answers).score,25);
+ answers.o0='wrong';assert.equal(gradeMaterial('orfogrammy',answers).score,24);
+ assert.equal(publicMaterial('__proto__'),null);
+});
+test('Teacher, two students, permissions, homework, grading, code revocation',async()=>{
+ const db=mockDb(),t=client(db),a=client(db),b=client(db);
+ assert.equal((await a.call('dashboard')).status,401);
+ assert.equal((await t.call('login',{role:'teacher',password:'incorrect'})).status,401);
+ assert.equal((await t.call('login',{role:'teacher',password})).status,200);
+ const one=await t.call('student',{nickname:'Ученик А',grade:3}),two=await t.call('student',{nickname:'Ученик Б',grade:3});
+ assert.equal(one.status,201);assert.equal(two.status,201);
+ const assigned=await t.call('assign',{student_id:one.student.id,material:'orfogrammy'});
+ assert.equal(assigned.status,201);
+ assert.equal((await a.call('login',{role:'student',code:one.code})).status,200);
+ assert.equal((await b.call('login',{role:'student',code:two.code})).status,200);
+ assert.equal((await b.call('quiz',undefined,'?assignment='+assigned.id)).status,403);
+ assert.equal((await a.call('student',{nickname:'Нельзя',grade:3})).status,403);
+ assert.equal((await a.call('dashboard')).assignments.length,1);
+ assert.equal((await b.call('dashboard')).assignments.length,0);
+ assert.equal((await a.call('submit',{assignment:assigned.id,answers:{}},'',true)).status,403);
+ assert.equal((await a.call('submit',{assignment:assigned.id,answers:{}})).status,400);
+ const answers=Object.fromEntries(MATERIALS.orfogrammy.questions.map(q=>[q.id,q.answer]));
+ const r=await a.call('submit',{assignment:assigned.id,answers,seconds:10,score:0});
+ assert.equal(r.score,25);assert.equal(r.status,201);
+ assert.equal((await t.call('dashboard')).results.length,1);
+ assert.equal((await b.call('dashboard')).results.length,0);
+ assert.equal((await t.call('assignment-access',{id:assigned.id,active:false})).status,200);
+ assert.equal((await a.call('quiz',undefined,'?assignment='+assigned.id)).status,403);
+ const changed=await t.call('access',{id:one.student.id,operation:'rotate'});
+ assert.equal((await a.call('dashboard')).status,401);
+ assert.equal((await a.call('login',{role:'student',code:one.code})).status,401);
+ assert.equal((await a.call('login',{role:'student',code:changed.code})).status,200);
+});
