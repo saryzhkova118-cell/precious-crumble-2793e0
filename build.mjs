@@ -13,7 +13,7 @@ const supported = new Set(['html','pptx','pdf','docx']);
 const directory = new URL('./public/',import.meta.url);
 const published = new URL('https://precious-crumble-2793e0.netlify.app/');
 const inherited = JSON.parse(await readFile(new URL('./published-assets.json',import.meta.url), 'utf8'));
-await Promise.all(inherited.map(async ({file,sha256}) => {
+await Promise.all(inherited.map(async ({file,sha256,parts}) => {
   const name = encodeURIComponent(file);
   const target = new URL(name,directory);
   try {
@@ -22,14 +22,20 @@ await Promise.all(inherited.map(async ({file,sha256}) => {
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
-  const response = await fetch(new URL(name,published), {signal:AbortSignal.timeout(30000)});
-  if (!response.ok) throw new Error('Cannot recover published material: ' + file + ' (' + response.status + ')');
-  const bytes = Buffer.from(await response.arrayBuffer());
+  const bytes = parts
+    ? Buffer.concat(await Promise.all(parts.map(path => readFile(new URL(path,import.meta.url)))))
+    : await loadPublished(name);
+
   if (createHash('sha256').update(bytes).digest('hex') !== sha256) {
     throw new Error('Published material differs from the verified copy: ' + file);
   }
   await writeFile(target,bytes);
 }));
+async function loadPublished(name) {
+  const response = await fetch(new URL(name,published), {signal:AbortSignal.timeout(30000)});
+  if (!response.ok) throw new Error('Cannot recover published material: ' + name + ' (' + response.status + ')');
+  return Buffer.from(await response.arrayBuffer());
+}
 const assets = await readdir(directory, {withFileTypes:true});
 const entries = await Promise.all(assets
   .filter(entry => entry.isFile() && entry.name !== 'index.html' && supported.has(entry.name.split('.').at(-1).toLowerCase()))

@@ -1,15 +1,29 @@
 [
   {
     "file": "orfogrammy-v-korne_3-klass.html",
-    "sha256": "c29adf1c18d22dfc89b89cc0666e20c2255b6d522e45bfe1867119917d153fe9"
+    "sha256": "c29adf1c18d22dfc89b89cc0666e20c2255b6d522e45bfe1867119917d153fe9",
+    "parts": [
+      "catalog-assets/01-000.part",
+      "catalog-assets/01-001.part"
+    ]
   },
   {
     "file": "slovarnye-slova_3-klass.html",
-    "sha256": "9d0ce7dac6c405e9218d473387f6c23c10f67d7931055703d648130efba6a162"
+    "sha256": "9d0ce7dac6c405e9218d473387f6c23c10f67d7931055703d648130efba6a162",
+    "parts": [
+      "catalog-assets/05-000.part",
+      "catalog-assets/05-001.part"
+    ]
   },
   {
     "file": "ugaday-pesnyu-po-kartinkam.html",
-    "sha256": "88e9014f21b851cbb79ab21bd0e116d8217e1dde8d42e12ad6acab764de320b7"
+    "sha256": "88e9014f21b851cbb79ab21bd0e116d8217e1dde8d42e12ad6acab764de320b7",
+    "parts": [
+      "catalog-assets/06-000.part",
+      "catalog-assets/06-001.part",
+      "catalog-assets/06-002.part",
+      "catalog-assets/06-003.part"
+    ]
   },
   {
     "file": "Математика. Повторение за первое полугодие (4 класс).pptx",
