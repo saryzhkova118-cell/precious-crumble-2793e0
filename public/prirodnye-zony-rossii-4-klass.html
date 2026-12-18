@@ -1,0 +1,187 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Природные зоны России</title><style>
+:root{color-scheme:light;--ink:#172944;--accent:#264bb4;--line:#c8d8eb;--paper:#fff;--muted:#415773}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:clamp(17px,2.4vw,20px)/1.45 'Times New Roman',serif;background:#eaf3ff}
+body[data-level="1"]{background:#e8f7ed;--accent:#15634a;--line:#bbdbcc}
+body[data-level="2"]{background:#fff2df;--accent:#8d3f0d;--line:#e8ccb2}
+header{background:#173666;color:#fff;padding:1.35rem 1rem}
+.wrap,main{max-width:850px;margin:auto} h1,h2,h3,p{margin:0 0 .65rem}
+h1{font-size:clamp(1.7rem,5vw,2.75rem);line-height:1.08;margin:.22rem 0 0}
+h2{font-size:clamp(1.45rem,4vw,2rem);line-height:1.18}
+header small,.track,.tag,button,summary,.meta{font-family:system-ui,sans-serif}
+header small{font-size:.77rem;letter-spacing:.03em}main{padding:1rem}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:1.2rem;padding:clamp(1rem,4vw,2rem);box-shadow:0 10px 24px #17294413}
+.route{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 1rem;padding:0;list-style:none}
+.tag{background:#eef4fd;border:1px solid transparent;color:#284668;font-size:.74rem;border-radius:20px;padding:.32rem .62rem}
+.tag[aria-current="step"]{background:var(--accent);color:white}.tag.done{border-color:var(--accent)}
+.track{margin:0 0 1rem;font-size:.8rem;color:var(--muted)}
+progress{width:100%;height:.65rem;display:block;margin-top:.35rem;accent-color:var(--accent)}
+.clue,.feedback,details{padding:.75rem 1rem;border-radius:.72rem;background:#edf5ff;margin:0 0 .8rem}
+.feedback:empty{display:none}.feedback.bad{background:#fff1d2;color:#583900}.feedback.good{background:#e6f7ed;color:#124c34}
+fieldset{border:0;padding:0;margin:0;min-inline-size:0}legend{padding:0;margin-bottom:.6rem;font-weight:bold}
+.choice{display:flex;align-items:center;gap:.65rem;min-height:48px;padding:.55rem .75rem;margin:.44rem 0;border:1px solid var(--line);border-radius:.7rem;cursor:pointer}
+.choice:has(input:checked){outline:2px solid var(--accent);outline-offset:-2px;background:#eef5ff}
+input{accent-color:var(--accent);width:1.1rem;height:1.1rem;flex:none;margin:0}
+.actions{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1rem}
+button{color:white;background:var(--accent);border:2px solid var(--accent);border-radius:.65rem;padding:.6rem .9rem;min-height:46px;font-size:.88rem;font-weight:650;cursor:pointer}
+button.secondary{color:var(--accent);background:white}
+:focus-visible{outline:3px solid #1977a8;outline-offset:3px}
+summary{cursor:pointer;font-size:.84rem;font-weight:650;min-height:34px}
+details ul{margin:.25rem 0;padding-left:1.2rem}li+li{margin-top:.2rem}.route li{margin-top:0}
+.meta{color:var(--muted);font-size:.82rem}.icon{font-size:2rem;line-height:1.2;margin-bottom:.45rem}
+[hidden]{display:none!important}a{color:#18429c}article{break-inside:avoid;border-top:1px solid var(--line);padding:.8rem 0}
+@media print{body{background:white}header{background:white;color:black;padding:0}main{max-width:none;padding:0}.card{padding:0;border:0;box-shadow:none}}
+</style><link rel="stylesheet" href="rezultat.css"><script src="rezultat.js"></script>
+</head><body><header><div class="wrap"><small>Экспедиция · Окружающий мир · 4 класс</small><h1>Природные зоны России</h1></div></header><main>
+<section class="card" id="screen"></section>
+<noscript>Для проверки ответов открой файл в браузере с включённым JavaScript.</noscript>
+</main>
+<script>
+'use strict';
+const levels = [["Узнай зону", "8 минут", "Природная зона — большая территория со сходным климатом, растениями и животными. Сначала ищи самый заметный признак, затем проверь его по остальным."], ["Сравни признаки", "9 минут", "У похожих пейзажей могут быть разные условия жизни. Сравни, сколько тепла и влаги, какие растения преобладают и какие животные встречаются."], ["Объясни причину", "10 минут", "Сначала назови трудность: холод, сильный ветер или нехватка воды. Затем подумай, какая особенность помогает с ней справиться."]];
+const items = [["Арктические пустыни", "На островах Северного Ледовитого океана много снега и льда. На свободных ото льда камнях встречаются мхи и лишайники.", "Как называется эта природная зона?", ["Тундра", "Арктические пустыни", "Степь"], [1], "Обрати внимание на место: это острова в океане, где много льда.", "Арктические пустыни находятся на крайнем севере России. Здесь холодно даже летом."], ["Тундра", "Вдоль северного побережья материка растут мхи, морошка и карликовая берёза. Лето короткое и прохладное.", "Какая зона описана?", ["Тундра", "Тайга", "Пустыня"], [0], "Подумай, для какой северной зоны характерны низкие растения и короткое прохладное лето.", "В тундре растительность низкая. Здесь встречаются северные олени и песцы."], ["Тайга", "На большой территории преобладают хвойные деревья, например ель и сосна.", "Как называется этот лес?", ["Широколиственный лес", "Смешанный лес", "Тайга"], [2], "Смотри на большинство деревьев: у ели и сосны есть хвоинки.", "Тайга — обширные леса, где преобладают хвойные деревья."], ["Степь", "На открытой равнине растут ковыль и типчак. Лето жаркое, дождей мало.", "Какая зона описана?", ["Тундра", "Степь", "Тайга"], [1], "Учти оба признака: на равнине преобладают травы, а летом жарко.", "Степь — открытая равнина, где преобладают травы. Ковыль и типчак хорошо переносят засуху."], ["Пустыни", "Летом очень жарко, дожди редки. Растения растут далеко друг от друга. Среди них верблюжья колючка.", "Какая зона описана?", ["Пустыня", "Степь", "Арктическая пустыня"], [0], "Сравни две детали: сильную жару и очень редкий растительный покров.", "В пустынях России растения растут редко, так как влаги очень мало. Такие территории есть в Прикаспии."], ["Типы лесов", "На одном участке много елей и берёз, на другом преобладают дубы и липы.", "Как называются эти леса по порядку?", ["Тайга и смешанный лес", "Широколиственный лес и тайга", "Смешанный и широколиственный леса"], [2], "Сначала выясни, есть ли вместе хвойные и лиственные деревья. Затем посмотри, какие деревья преобладают на втором участке.", "Ели и берёзы — хвойные и лиственные деревья, поэтому первый лес смешанный. Дубы и липы — широколиственные, они преобладают во втором лесу."], ["Арктические пустыни и тундра", "Обе зоны находятся на севере. В одной из них на открытых участках обычны низкие кустарники.", "Какие два наблюдения указывают на тундру?", ["Часто встречается карликовая берёза", "Большую часть острова занимает ледник", "На равнине много мхов и низких кустарников", "На равнине преобладают высокие ели"], [0, 2], "Выбери признаки растительности, которая распространена на поверхности. Ледник сам по себе тундру не определяет.", "Карликовая берёза, мхи и низкие кустарники характерны для тундры. В арктических пустынях растительный покров гораздо беднее."], ["Животные степи", "В степи много трав. Некоторые местные животные роют норы, а крупные птицы держатся на открытых участках.", "Какие два животных характерны для степи?", ["Морж", "Суслик", "Белый медведь", "Дрофа"], [1, 3], "Представь открытую сухую равнину. Вспомни, кто роет норы и какая птица живёт среди трав.", "Суслик роет норы, а дрофа — крупная птица открытых степных пространств."], ["Полупустыня и пустыня", "На участке А растения встречаются чаще. На участке Б между ними больше открытой почвы. Оба участка находятся в засушливом районе.", "Какой участок больше похож на полупустыню?", ["Участок Б", "Участок А"], [1], "В полупустыне обычно немного больше влаги. Подумай, где при этом будет больше растений.", "Участок А. В полупустыне обычно больше влаги, поэтому растительный покров гуще, чем в пустыне."], ["Порядок зон", "Сравни четыре зоны на равнинах. Промежуточные зоны в этом маршруте пропущены.", "В какой строке зоны перечислены с севера на юг?", ["Степь → леса → тундра → арктические пустыни", "Тундра → арктические пустыни → степь → леса", "Арктические пустыни → тундра → леса → степь"], [2], "Начни с островов Северного Ледовитого океана, затем перейди к северному побережью материка.", "Сначала арктические пустыни, затем тундра. Южнее лежит полоса лесов, а за ней в этом маршруте — степь."], ["Белый медведь и холод", "Белый медведь долго находится на морозе и плавает в холодной воде.", "Какая особенность помогает ему сохранять тепло?", ["Широкие лапы", "Густой мех и слой жира под кожей", "Белая окраска меха"], [1], "Подумай, какая особенность работает как тёплая одежда и замедляет потерю тепла.", "Густой мех и подкожный жир помогают сохранять тепло. Широкие лапы помогают при движении, а белая окраска маскирует."], ["Карликовая берёза и ветер", "В тундре дуют сильные ветры. Ветви карликовой берёзы находятся близко к земле.", "Чем помогает берёзе низкий рост?", ["Ветер слабее действует на ветви, а зимой их укрывает снег", "Ветви тянутся выше соседних деревьев", "Снег зимой сразу тает вокруг ветвей"], [0], "Сравни ветер у земли и на высоте. Представь, какие ветви снег накроет первыми.", "У поверхности земли ветер слабее. Зимой снег укрывает низкие ветви и защищает их от морозов и ветра."], ["Ковыль и засуха", "В степи летом бывает засуха. У ковыля очень узкие листья.", "Чем узкие листья помогают ковылю?", ["Удерживают тепло зимой под снегом", "Заставляют корни расти глубже", "Уменьшают потерю воды через листья"], [2], "Во время засухи важно беречь воду. Сравни, у какого листа больше поверхность: у широкого или у узкого.", "Узкие листья имеют небольшую поверхность. Через неё испаряется меньше воды, и ковыль легче переносит засуху."], ["Верблюжья колючка и влага", "После долгой жары верхний слой почвы высох. Глубже в земле сохранилась влага.", "Какая особенность помогает верблюжьей колючке добывать воду?", ["Глубокие корни", "Колючие ветви", "Мелкие листья"], [0], "Найди часть растения, которая находится в почве и может добраться до влажного слоя.", "Длинные корни достигают более глубоких влажных слоёв почвы."], ["Два способа пережить засуху", "Ковыль в степи и верблюжья колючка в пустыне по-разному справляются с нехваткой воды.", "Выбери два верных объяснения.", ["Узкие листья ковыля ускоряют испарение воды", "Узкие листья ковыля помогают терять меньше воды", "Длинные корни колючки достают воду из глубоких слоёв почвы", "Длинные корни колючки собирают дождь с листьев"], [1, 2], "Для ковыля подумай о расходе воды через листья. Для колючки — о том, откуда корни получают воду.", "Ковыль уменьшает потерю воды через листья. Верблюжья колючка добывает воду из глубоких слоёв почвы. Оба способа помогают пережить засуху."]];
+
+const screen = document.querySelector('#screen');
+const icons = ['🧭','🔎','💡'];
+const all = items.map((item, index) => index);
+let queue = all;
+let position = 0;
+let wrong = new Set();
+let retryMode = false;
+
+const guide = '<details><summary>Памятка экспедиции</summary><ul>'
+ + '<li><b>Арктические пустыни.</b> Острова на крайнем севере, много снега и льда. Встречаются мхи и лишайники. Здесь обитает белый медведь.</li>'
+ + '<li><b>Тундра.</b> Северное побережье материка, короткое прохладное лето и сильные ветры. Здесь растёт карликовая берёза и встречается северный олень.</li>'
+ + '<li><b>Леса.</b> В тайге преобладают хвойные деревья (ель, сосна). В смешанном лесу много и хвойных, и лиственных. В широколиственном преобладают деревья с широкими листьями (дуб, липа).</li>'
+ + '<li><b>Степь.</b> Открытая равнина с сухим летом. Растут ковыль и типчак. Встречаются суслики и дрофы.</li>'
+ + '<li><b>Пустыни и полупустыни.</b> В Прикаспии есть районы с жарким сухим летом. В пустынях растительный покров редкий. В полупустынях обычно больше влаги и растительность гуще.</li>'
+ + '</ul></details>';
+
+function show(html) {
+  screen.innerHTML = html;
+  const title = screen.querySelector('h2');
+  title.tabIndex = -1;
+  title.focus();
+  window.scrollTo(0, 0);
+}
+
+function route(active) {
+  return '<ol class="route" aria-label="Уровни">' + levels.map(([name], n) =>
+    '<li class="tag' + (n < active ? ' done' : '') + '"' +
+    (n === active ? ' aria-current="step"' : '') + '>' + icons[n] + ' ' + name + '</li>'
+  ).join('') + '</ol>';
+}
+
+function home() {
+  document.body.dataset.level = '0';
+  show('<div class="icon" aria-hidden="true">🧭</div><h2>Разберём пример</h2>'
+    + '<p class="clue">На большой территории почти нет высоких деревьев. Лето короткое и прохладное. Среди мхов растёт карликовая берёза.</p>'
+    + '<p><b>Как узнать зону?</b> Сопоставь климат и растения. Прохладное короткое лето указывает на север, а карликовая берёза и низкий растительный покров — на <b>тундру</b>.</p>'
+    + '<p class="meta">4 класс · 15 заданий · около 30 минут</p>' + route(-1) + guide
+    + '<div class="actions"><button id="start">Начать экспедицию</button></div>');
+  screen.querySelector('#start').onclick = () => start(all, false);
+}
+
+function start(indices, isRetry) {
+  if (!isRetry) startSavedAttempt();
+  queue = indices;
+  position = 0;
+  retryMode = isRetry;
+  wrong = new Set();
+  if (isRetry) task();
+  else intro(0);
+}
+
+function intro(level) {
+  document.body.dataset.level = String(level);
+  const [name, time, note] = levels[level];
+  show(route(level) + '<div class="icon" aria-hidden="true">' + icons[level] + '</div>'
+    + '<h2>Уровень ' + (level + 1) + '. ' + name + '</h2><p class="meta">5 заданий · около ' + time + '</p>'
+    + '<p class="clue">' + note + '</p>' + guide
+    + '<div class="actions"><button id="continue">К заданиям</button></div>');
+  screen.querySelector('#continue').onclick = task;
+}
+
+function task() {
+  const index = queue[position];
+  const level = Math.floor(index / 5);
+  document.body.dataset.level = String(level);
+  const [, observation, question, options, correct, hint, why] = items[index];
+  const multi = correct.length > 1;
+  const type = multi ? 'checkbox' : 'radio';
+  const label = retryMode ? 'Повторение ' + (position + 1) + ' из ' + queue.length : 'Задание ' + (index + 1) + ' из ' + items.length;
+  show(route(level) + '<div class="track">' + label
+    + '<progress aria-label="Выполнено заданий" value="' + position + '" max="' + queue.length + '"></progress></div>'
+    + '<h2>Задание ' + (index + 1) + '</h2><p class="clue">' + observation + '</p>'
+    + '<form><fieldset><legend>' + question + '</legend>'
+    + options.map((answer, n) => '<label class="choice"><input name="answer" type="' + type
+      + '" value="' + n + '"><span>' + answer + '</span></label>').join('')
+    + '</fieldset><div class="feedback" aria-live="polite" aria-atomic="true"></div>'
+    + '<div class="actions"><button type="submit">Проверить</button>'
+    + '<button id="retry" type="button" class="secondary" hidden>Попробовать ещё раз</button>'
+    + '<button id="next" type="button" hidden>Дальше</button></div></form>' + guide);
+  const form = screen.querySelector('form');
+  const feedback = form.querySelector('.feedback');
+  const fieldset = form.querySelector('fieldset');
+  const check = form.querySelector('[type=submit]');
+  const retry = form.querySelector('#retry');
+  const next = form.querySelector('#next');
+
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (fieldset.disabled) return;
+    const picked = [...new FormData(form).getAll('answer')].map(Number);
+    feedback.className = 'feedback bad';
+    if (picked.length !== correct.length) {
+      feedback.textContent = multi ? 'Выбери ровно два ответа.' : 'Сначала выбери один ответ.';
+      return;
+    }
+    const match = picked.every(value => correct.includes(value));
+    fieldset.disabled = true;
+    check.hidden = true;
+    if (match) {
+      feedback.className = 'feedback good';
+      feedback.textContent = 'Верно! ' + why;
+      next.hidden = false;
+      next.textContent = position === queue.length - 1 ? 'Посмотреть итог' : 'Дальше';
+      next.focus();
+    } else {
+      wrong.add(index);
+      feedback.textContent = 'Пока не получилось. ' + hint;
+      retry.hidden = false;
+      retry.focus();
+    }
+  };
+
+  retry.onclick = () => {
+    form.reset();
+    fieldset.disabled = false;
+    retry.hidden = true;
+    check.hidden = false;
+    fieldset.querySelector('input').focus();
+  };
+  next.onclick = () => {
+    position += 1;
+    if (position === queue.length) finish();
+    else if (!retryMode && position % 5 === 0) intro(position / 5);
+    else task();
+  };
+}
+
+function finish() {
+  const review = [...wrong];
+  const count = queue.length - review.length;
+  show('<div class="icon" aria-hidden="true">🏁</div><h2>' + (retryMode ? 'Итог повторения' : 'Итог экспедиции') + '</h2>'
+    + '<p>Задания выполнены: <b>' + queue.length + ' из ' + queue.length + '</b>. С первой попытки: <b>' + count + '</b>.</p>'
+    + (review.length ? '<h3>Что повторить</h3><ul>'
+      + review.map(i => '<li>Задание ' + (i + 1) + '. ' + items[i][0] + '</li>').join('')
+      + '</ul>' : '<p>Все ответы верны с первой попытки.</p>')
+    + '<div class="actions">' + (review.length ? '<button id="review">Повторить эти задания</button>' : '')
+    + '<button id="restart" class="secondary">Пройти заново</button></div>' + guide);
+  if (!retryMode) showSavedResult(screen, 'prirodnye-zony', count, queue.length);
+  if (review.length) screen.querySelector('#review').onclick = () => start(review, true);
+  screen.querySelector('#restart').onclick = home;
+}
+
+home();
+</script>
+</body></html>

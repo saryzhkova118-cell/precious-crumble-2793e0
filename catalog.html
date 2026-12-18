@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Материалы для занятий · Светлана Анатольевна</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#25334d;background:#eef3fc;font:1rem/1.5 system-ui,sans-serif}
+main{width:min(65rem,100% - 2rem);margin-inline:auto;padding-block:2rem 3.5rem}
+header{background:#e1ebff;border:1px solid #cbd9ee;border-radius:1.35rem;padding:clamp(1rem,5vw,2.4rem)}
+h1,h2,h3{font-family:"Times New Roman",serif;line-height:1.12;margin:0}h1{font-size:clamp(2.5rem,6.6vw,4.7rem);max-width:16ch}
+header p{font-weight:650;margin:0 0 .45rem;color:#354b7f}
+section{margin-top:2rem}h2{font-size:clamp(1.7rem,5vw,2.35rem)}h3{font-size:1.45rem}
+.catalog{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.8rem;margin:.75rem 0 0}
+li{display:flex;flex-direction:column;align-items:flex-start;background:#fff;border:1px solid #cfdaee;border-radius:1rem;padding:1rem;min-height:8.1rem}
+li p{margin:.35rem 0 .65rem;color:#475976}.actions{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:auto;padding-top:.45rem}
+.actions a,.actions button{display:inline-flex;align-items:center;font:inherit;font-weight:650;min-height:44px;border:1px solid #b8c5e0;border-radius:.58rem;padding:.38rem .67rem;text-decoration:none;cursor:pointer}
+.actions a{background:#364d98;color:white;border-color:#364d98}button{background:#eef1fc;color:#263a78}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #a34a24;outline-offset:3px}[hidden],.feedback:empty{display:none!important}
+.fallback{width:100%;margin-top:.45rem;font:inherit;padding:.45rem;border:1px solid #8a9ab8;border-radius:.4rem}
+</style></head>
+<body><main><header><p>Светлана Анатольевна</p><h1>Материалы для занятий</h1></header>
+<!-- catalog -->
+</main><script>
+if (['https:', 'http:'].includes(location.protocol)) {
+  for (const card of document.querySelectorAll('.catalog li')) {
+    const link = card.querySelector('a');
+    const button = card.querySelector('.copy');
+    const feedback = card.querySelector('.feedback');
+    const fallback = card.querySelector('.fallback');
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(link.href);
+        fallback.hidden = true;
+        feedback.textContent = 'Ссылка скопирована.';
+      } catch {
+        fallback.value = link.href;
+        fallback.hidden = false;
+        feedback.textContent = 'Скопируй выделенную ссылку.';
+        fallback.focus();
+        fallback.select();
+      }
+    });
+  }
+}
+</script></body></html>

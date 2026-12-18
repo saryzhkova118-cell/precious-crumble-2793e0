@@ -1,0 +1,7 @@
+.save-result{margin:1rem 0 0;padding:1rem;background:#fff;border:1px solid #93aaac;border-radius:.9rem;color:#203a3b;text-align:left}
+.save-result p{margin:0 0 .45rem;font-size:1rem}
+.save-result p:empty{display:none}
+.save-result label{display:inline-flex;flex-direction:column;gap:.22rem;max-width:100%;margin-right:.6rem;font-weight:650}
+.save-result input{font:inherit;min-height:44px;width:13rem;max-width:100%;padding:.4rem;border:1px solid #758f90;border-radius:.4rem;color:#182d2d;background:white}
+.save-result button{font:inherit;min-height:44px;margin:.45rem 0;padding:.48rem .7rem;border:1px solid #1d5e59;border-radius:.55rem;color:white;background:#1d5e59;cursor:pointer}
+.save-result button:disabled{opacity:.68}
