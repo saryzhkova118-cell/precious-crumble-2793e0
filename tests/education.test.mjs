@@ -85,3 +85,22 @@ test('Preview password is hashed and placeholder is rejected',()=>{
  assert.equal(teacherPasswordMatches('wrong',hash),false);
  assert.equal(hashTeacherPassword('NOT_CONFIGURED'),null);
 });
+
+test('Updated materials keep all original exercise groups, images and multiple-answer grading',async()=>{
+ const ortho=publicMaterial('orfogrammy'),words=publicMaterial('slovarnye'),nature=publicMaterial('prirodnye');
+ assert.equal(ortho.questions.length,25);
+ assert.equal(words.questions.length,17);
+ assert.equal(new Set(words.questions.map(v=>v.group)).size,10);
+ assert.equal(nature.questions.length,15);
+ assert.equal(nature.questions.filter(q=>q.multiple).length,3);
+ const art1=(await import('../portal/art-o.js')).default,art2=(await import('../portal/art-s.js')).default;
+ assert.equal(ortho.questions.every(q=>art1[q.image]?.startsWith('data:image/webp;base64,')),true);
+ assert.equal(words.questions.every(q=>art2[q.image]?.startsWith('data:image/webp;base64,')),true);
+ assert.equal(nature.questions.some(q=>'answer' in q||'hint' in q),false);
+ const answers=Object.fromEntries(MATERIALS.prirodnye.questions.map(q=>[q.id,Array.isArray(q.answer)?[...q.answer].reverse():q.answer]));
+ assert.equal(gradeMaterial('prirodnye',answers).score,15);
+ answers.n6=['Большую часть острова занимает ледник','На равнине преобладают высокие ели'];
+ const r=gradeMaterial('prirodnye',answers);assert.equal(r.score,14);assert.equal(r.mistakes[0].topic,'Арктические пустыни и тундра');
+ assert.equal(typeof r.mistakes[0].correct,'string');
+ answers.n6=['Тундра','Тундра'];assert.throws(()=>gradeMaterial('prirodnye',answers));
+});

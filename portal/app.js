@@ -1,3 +1,6 @@
+import orthoArt from './art-o.js';
+import wordArt from './art-s.js';
+const illustrations={...orthoArt,...wordArt};
 const app=document.querySelector('#app'), logout=document.querySelector('#logout'), notice=document.querySelector('#notice');
 let model=null,mode='teacher',page='overview',filter='',timer;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -37,7 +40,7 @@ function render(){
    c.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>action(b,async()=>{await api('access',{id:b.dataset.id,operation:b.dataset.op});await refresh()}));
  }
  if(page==='materials'){
-   c.innerHTML='<section class="panel"><h2>Библиотека тренажёров</h2><div class="grid">'+model.catalog.map(m=>'<article class="tile"><span class="tag">'+m.grade+' класс · '+esc(m.subject)+'</span><h3>'+esc(m.title)+'</h3><p>'+m.total+' вопросов · автопроверка</p></article>').join('')+'</div><h2>Назначить домашнее задание</h2>'+(!model.students.some(s=>s.active)?'<p>Сначала добавь ученика.</p>':'<form id="assign"><div class="grid"><div><label for="student-id">Ученик</label><select name="student_id" id="student-id">'+model.students.filter(s=>s.active).map(s=>'<option value="'+s.id+'">'+esc(s.nickname)+'</option>').join('')+'</select></div><div><label for="material">Тема</label><select id="material" name="material">'+model.catalog.map(m=>'<option value="'+m.id+'">'+esc(m.title)+'</option>').join('')+'</select></div><div><label for="due">Срок</label><input id="due" name="due_date" type="date"></div></div><label for="note">Заметка для репетитора (необязательно)</label><textarea id="note" name="note" maxlength="500" rows="2"></textarea><button>Выдать задание</button></form>')+'</section><section class="panel"><h2>Выданные задания</h2>'+(!model.assignments.length?'<p class="muted">Пока заданий нет.</p>':'<div class="grid">'+model.assignments.map(a=>'<article class="tile"><h3>'+esc(material(a.material))+'</h3><p>'+esc(student(a.student_id))+' · '+fmt(a.due_date)+'</p><p>'+esc(a.note)+'</p><button class="quiet" data-assign="'+a.id+'" data-active="'+!a.active+'">'+(a.active?'Закрыть доступ':'Открыть доступ')+'</button></article>').join('')+'</div>')+'</section>';
+   c.innerHTML='<section class="panel"><h2>Библиотека тренажёров</h2><div class="grid">'+model.catalog.map(m=>'<article class="tile"><span class="tag">'+m.grade+' класс · '+esc(m.subject)+'</span><h3>'+esc(m.title)+'</h3><p>'+esc(m.description||m.total+' вопросов')+'</p><p class="muted">Автопроверка · журнал результатов</p></article>').join('')+'</div><h2>Назначить домашнее задание</h2>'+(!model.students.some(s=>s.active)?'<p>Сначала добавь ученика.</p>':'<form id="assign"><div class="grid"><div><label for="student-id">Ученик</label><select name="student_id" id="student-id">'+model.students.filter(s=>s.active).map(s=>'<option value="'+s.id+'">'+esc(s.nickname)+'</option>').join('')+'</select></div><div><label for="material">Тема</label><select id="material" name="material">'+model.catalog.map(m=>'<option value="'+m.id+'">'+esc(m.title)+'</option>').join('')+'</select></div><div><label for="due">Срок</label><input id="due" name="due_date" type="date"></div></div><label for="note">Заметка для репетитора (необязательно)</label><textarea id="note" name="note" maxlength="500" rows="2"></textarea><button>Выдать задание</button></form>')+'</section><section class="panel"><h2>Выданные задания</h2>'+(!model.assignments.length?'<p class="muted">Пока заданий нет.</p>':'<div class="grid">'+model.assignments.map(a=>'<article class="tile"><h3>'+esc(material(a.material))+'</h3><p>'+esc(student(a.student_id))+' · '+fmt(a.due_date)+'</p><p>'+esc(a.note)+'</p><button class="quiet" data-assign="'+a.id+'" data-active="'+!a.active+'">'+(a.active?'Закрыть доступ':'Открыть доступ')+'</button></article>').join('')+'</div>')+'</section>';
    const f=c.querySelector('#assign');if(f)f.onsubmit=e=>{e.preventDefault();action(f.querySelector('button'),async()=>{await api('assign',Object.fromEntries(new FormData(f)));say('Задание назначено');await refresh()})};
    c.querySelectorAll('[data-assign]').forEach(b=>b.onclick=()=>action(b,async()=>{await api('assignment-access',{id:b.dataset.assign,active:b.dataset.active==='true'});await refresh()}));
  }
@@ -54,8 +57,38 @@ function renderStudent(){
  app.querySelectorAll('[data-quiz]').forEach(b=>b.onclick=()=>action(b,async()=>quiz(await api('quiz',undefined,'?assignment='+encodeURIComponent(b.dataset.quiz)))));
 }
 function mistakes(r){return r.mistakes.length?'<ul>'+r.mistakes.map(m=>'<li><strong>'+esc(m.prompt)+'</strong><br>Твой ответ: '+esc(m.answer)+'; верно: '+esc(m.correct)+'. '+esc(m.hint)+'</li>').join('')+'</ul>':'<p class="ok">Все ответы верны!</p>'}
-function quiz(q){const started=Date.now();app.innerHTML='<section class="panel"><button class="quiet" id="back">Назад</button><h1>'+esc(q.material.title)+'</h1><p>Ответь на все вопросы. После проверки увидишь результат и объяснения.</p><form id="quiz">'+q.material.questions.map((v,i)=>'<fieldset class="question"><legend>'+(i+1)+'. '+esc(v.prompt)+'</legend><p class="muted">'+esc(v.topic)+'</p>'+(v.options.length?v.options.map(o=>'<label><input required type="radio" name="'+v.id+'" value="'+esc(o)+'">'+esc(o)+'</label>').join(''):'<label>Ответ<input required name="'+v.id+'" maxlength="200" autocomplete="off"></label>')+'</fieldset>').join('')+'<button>Проверить и отправить результат</button></form></section>';
- document.querySelector('#back').onclick=()=>renderStudent();
- const f=document.querySelector('#quiz');f.onsubmit=e=>{e.preventDefault();action(f.querySelector('button'),async()=>{const r=await api('submit',{assignment:q.assignment,answers:Object.fromEntries(new FormData(f)),seconds:Math.round((Date.now()-started)/1000)});app.innerHTML='<section class="panel"><h1>Результат</h1><div class="metric">'+r.score+' из '+r.total+'</div><p>Результат записан в журнал.</p>'+mistakes(r)+'<button id="return">В личный кабинет</button></section>';document.querySelector('#return').onclick=refresh;window.scrollTo(0,0)})};
+function quiz(q){
+ const started=Date.now(),answers=Object.create(null),m=q.material,groups=[];
+ for(const question of m.questions){const group=question.group??question.id;let entry=groups.find(g=>g.id===group);if(!entry){entry={id:group,questions:[]};groups.push(entry)}entry.questions.push(question)}
+ let index=0;
+ function draw(){
+  const group=groups[index],first=group.questions[0],level=first.level||1;
+  app.innerHTML='<section class="panel quiz-panel"><div class="quiz-top"><button class="quiet" id="back">К заданиям</button><span class="tag">'+esc(m.subject)+' · '+m.grade+' класс</span></div><h1>'+esc(m.title)+'</h1><p class="muted">'+esc(m.description||'')+'</p><div class="level-path">'+(m.levels||[]).map((name,i)=>'<div class="level-chip '+(i===level-1?'active':'')+'"><strong>Уровень '+(i+1)+'</strong><span>'+esc(name)+'</span></div>').join('')+'</div><div class="quiz-progress"><span>Задание '+(index+1)+' из '+groups.length+'</span><span>'+Math.round(index/groups.length*100)+'%</span></div><progress max="'+groups.length+'" value="'+index+'"></progress><h2 class="quiz-instruction">'+esc(first.instruction||'Ответь на вопрос')+'</h2><form id="quiz-step">'+group.questions.map(v=>{
+   const prev=answers[v.id],art=illustrations[v.image],options=v.options||[];
+   return '<fieldset class="question task-card">'+(v.context?'<p class="clue">'+esc(v.context)+'</p>':'')+'<legend class="sr-only">'+esc(v.topic)+'</legend><div class="task-layout '+(art?'with-art':'')+'">'+(art?'<div class="task-picture"><img src="'+esc(art)+'" alt="Иллюстрация к заданию"></div>':'')+'<div class="task-body"><p class="task-prompt">'+esc(v.prompt)+'</p>'+(options.length?'<div class="option-list">'+options.map(o=>'<label class="choice"><input '+(v.multiple?'type="checkbox"':'type="radio" required')+' name="'+esc(v.id)+'" value="'+esc(o)+'" '+((v.multiple?Array.isArray(prev)&&prev.includes(o):prev===o)?'checked':'')+'><span>'+esc(o)+'</span></label>').join('')+'</div>':'<label class="answer-label">Ответ<input required name="'+esc(v.id)+'" maxlength="200" autocomplete="off" spellcheck="false" autocapitalize="off" value="'+esc(prev||'')+'"></label>')+'</div></div></fieldset>';
+  }).join('')+'<p class="muted">Ответы проверяются после завершения всех заданий.</p><div class="quiz-actions"><button type="button" class="quiet" id="previous" '+(index===0?'disabled':'')+'>Назад</button><button type="submit">'+(index===groups.length-1?'Проверить и отправить результат':'Далее')+'</button></div></form></section>';
+  document.querySelector('#back').onclick=()=>{if(confirm('Вернуться к заданиям? Ответы в этой попытке не сохранятся.'))renderStudent()};
+  const f=document.querySelector('#quiz-step');
+  function capture(validate){
+   const data=new FormData(f);
+   for(const v of group.questions){
+    const value=v.multiple?data.getAll(v.id):data.get(v.id);
+    if(validate&&(v.multiple?value.length!==2:!String(value??'').trim())){say(v.multiple?'Выбери два ответа.':'Ответь на все вопросы.');return false}
+    if(v.multiple?value.length:String(value??'').trim())answers[v.id]=value;
+    else delete answers[v.id];
+   }
+   return true;
+  }
+  document.querySelector('#previous').onclick=()=>{capture(false);index--;draw();window.scrollTo(0,0)};
+  f.onsubmit=e=>{e.preventDefault();if(!capture(true))return;if(index<groups.length-1){index++;draw();window.scrollTo(0,0);return}
+   action(f.querySelector('[type=submit]'),async()=>{
+    const r=await api('submit',{assignment:q.assignment,answers,seconds:Math.round((Date.now()-started)/1000)});
+    app.innerHTML='<section class="panel quiz-panel"><h1>Результат</h1><div class="result-score">'+r.score+' из '+r.total+'</div><p>Результат записан в журнал.</p><h2>Работа над ошибками</h2>'+mistakes(r)+'<button id="return">В личный кабинет</button></section>';
+    document.querySelector('#return').onclick=refresh;window.scrollTo(0,0)
+   })
+  }
+ }
+ draw();window.scrollTo(0,0)
 }
+
 refresh();
