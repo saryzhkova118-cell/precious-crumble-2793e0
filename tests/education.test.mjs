@@ -35,20 +35,26 @@ test('Public material strips keys; server marks incorrect answers',()=>{
  answers.o0='wrong';assert.equal(gradeMaterial('orfogrammy',answers).score,24);
  assert.equal(publicMaterial('__proto__'),null);
 });
-test('Teacher, two students, permissions, homework, grading, code revocation',async()=>{
- const db=mockDb(),t=client(db),a=client(db),b=client(db);
+test('Teacher, code-free students, private journal, homework and revoked session',async()=>{
+ const db=mockDb(),t=client(db),a=client(db),b=client(db),c=client(db);
+ const oneID={surname:'Тестов',name:'Алексей',grade:3},twoID={surname:'Примерова',name:'Анна',grade:3};
  assert.equal((await a.call('dashboard')).status,401);
  assert.equal((await t.call('login',{role:'teacher',password:'incorrect'})).status,401);
  assert.equal((await t.call('login',{role:'teacher',password})).status,200);
- const one=await t.call('student',{nickname:'Ученик А',grade:3}),two=await t.call('student',{nickname:'Ученик Б',grade:3});
- assert.equal(one.status,201);assert.equal(two.status,201);
- const assigned=await t.call('assign',{student_id:one.student.id,material:'orfogrammy'});
+ assert.equal((await a.call('login',{role:'student',...oneID})).status,200);
+ const one=(await t.call('dashboard')).students[0];
+ const two=await t.call('student',twoID);assert.equal(two.status,201);
+ assert.equal('code' in two,false);
+ const duplicate=await t.call('student',{...oneID,name:'  АЛЕКСЕЙ '});
+ assert.equal(duplicate.student.id,one.id);
+ assert.equal((await t.call('dashboard')).students.length,2);
+ const assigned=await t.call('assign',{student_id:one.id,material:'orfogrammy',note:'PRIVATE TEACHER NOTE'});
  assert.equal(assigned.status,201);
- assert.equal((await a.call('login',{role:'student',code:one.code})).status,200);
- assert.equal((await b.call('login',{role:'student',code:two.code})).status,200);
+ assert.equal((await b.call('login',{role:'student',...twoID})).status,200);
  assert.equal((await b.call('quiz',undefined,'?assignment='+assigned.id)).status,403);
- assert.equal((await a.call('student',{nickname:'Нельзя',grade:3})).status,403);
- assert.equal((await a.call('dashboard')).assignments.length,1);
+ assert.equal((await a.call('student',twoID)).status,403);
+ const d=await a.call('dashboard');
+ assert.equal(d.assignments.length,1);assert.equal('note' in d.assignments[0],false);assert.equal(d.students.length,0);
  assert.equal((await b.call('dashboard')).assignments.length,0);
  assert.equal((await a.call('submit',{assignment:assigned.id,answers:{}},'',true)).status,403);
  assert.equal((await a.call('submit',{assignment:assigned.id,answers:{}})).status,400);
@@ -56,15 +62,21 @@ test('Teacher, two students, permissions, homework, grading, code revocation',as
  const r=await a.call('submit',{assignment:assigned.id,answers,seconds:10,score:0});
  assert.equal(r.score,25);assert.equal(r.status,201);
  assert.equal((await t.call('dashboard')).results.length,1);
+ assert.equal((await a.call('dashboard')).results.length,0);
+ // A name is not proof of identity, so even someone entering the same name cannot read the journal.
+ assert.equal((await c.call('login',{role:'student',...oneID})).status,200);
+ assert.equal((await c.call('dashboard')).results.length,0);
  assert.equal((await b.call('dashboard')).results.length,0);
  assert.equal((await t.call('assignment-access',{id:assigned.id,active:false})).status,200);
  assert.equal((await a.call('quiz',undefined,'?assignment='+assigned.id)).status,403);
- const changed=await t.call('access',{id:one.student.id,operation:'rotate'});
+ assert.equal((await t.call('access',{id:one.id,operation:'disable'})).status,200);
  assert.equal((await a.call('dashboard')).status,401);
- assert.equal((await a.call('login',{role:'student',code:one.code})).status,401);
- assert.equal((await a.call('login',{role:'student',code:changed.code})).status,200);
+ assert.equal((await c.call('dashboard')).status,401);
+ assert.equal((await a.call('login',{role:'student',...oneID})).status,401);
+ assert.equal((await t.call('access',{id:one.id,operation:'enable'})).status,200);
+ assert.equal((await a.call('login',{role:'student',...oneID})).status,200);
+ assert.equal((await a.call('login',{role:'student',code:'test'})).status,400);
 });
-
 test('Preview password is hashed and placeholder is rejected',()=>{
  const example='unique-test-password-only';
  const hash=hashTeacherPassword(example);
