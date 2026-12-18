@@ -1,5 +1,5 @@
 import { createDb } from '../../server/db.mjs';
-import { digest, randomToken, newStudentCode, codeHash, teacherPasswordMatches, uuid, publicMaterial, gradeMaterial, catalog } from '../../server/core.mjs';
+import { digest, randomToken, newStudentCode, codeHash, teacherPasswordMatches, hashTeacherPassword, uuid, publicMaterial, gradeMaterial, catalog } from '../../server/core.mjs';
 const tables={s:'edu_students',a:'edu_assignments',r:'edu_attempts',t:'edu_sessions'};
 const eq=x=>'eq.'+x, first=a=>a?.[0], clean=s=>String(s??'').trim();
 const headers={'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff'};
@@ -86,11 +86,14 @@ export async function handle(req,context,db,passwordHash) {
  }
  return fail('Действие недоступно',403);
 }
+let previewPasswordHash;
 export default async(req,context)=>{
  try{
    const env=k=>globalThis.Netlify?.env?.get(k)||process.env[k];
-   const password=env('EDU_TEACHER_PASSWORD_HASH');
-   if(!password)return fail('Платформа ещё не настроена',503);
-   return await handle(req,context,createDb(env('EDU_SUPABASE_URL'),env('EDU_SUPABASE_SECRET')),password);
+   // The hash is preferred. For the initial test, a unique password can be stored in Netlify's secret store.
+   const password=env('EDU_TEACHER_PASSWORD_HASH') || (previewPasswordHash ??= hashTeacherPassword(env('EDU_TEACHER_PASSWORD')));
+   const secret=env('EDU_SUPABASE_SECRET') || env('EDU_SUPABASE_SEKRET');
+   if(!password || !secret?.startsWith('sb_secret_'))return fail('Платформа ещё не настроена',503);
+   return await handle(req,context,createDb(env('EDU_SUPABASE_URL'),secret),password);
  }catch(e){if(e instanceof SyntaxError||e.message==='Invalid input')return fail('Некорректные данные');console.error('education request failed',e.name);return fail('Сервис временно недоступен. Попробуйте позже.',503)}
 };

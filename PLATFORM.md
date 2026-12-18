@@ -12,7 +12,7 @@
 
 ## Подключение без платного ИИ-агента
 1. Создать новый проект Supabase Free на https://supabase.com/dashboard. Выбрать подходящий регион. В SQL Editor выполнить database/schema.sql.
-2. В Netlify Project configuration > Environment variables создать секреты с областью Functions для нужного контекста: EDU_SUPABASE_URL (https://<project>.supabase.co), EDU_SUPABASE_SECRET (новый secret API key из Supabase), EDU_TEACHER_PASSWORD_HASH.
+2. В Netlify Project configuration > Environment variables создать секреты с областью Functions для нужного контекста: EDU_SUPABASE_URL (https://<project>.supabase.co), EDU_SUPABASE_SECRET (новый secret API key из Supabase), EDU_TEACHER_PASSWORD_HASH. Также поддерживается имя EDU_SUPABASE_SEKRET, уже сохранённое в настройках. Для первоначальной проверки допустим уникальный пароль не короче 20 символов в секрете EDU_TEACHER_PASSWORD только в контексте deploy-preview; хэш вычисляется на сервере. Перед работой с реальными данными использовать EDU_TEACHER_PASSWORD_HASH и удалить секрет с открытым паролем.
 3. Хэш пароля генерировать локально, пароль не передавать в чат или GitHub: 
    `node -e 'const c=require("crypto"),s=c.randomBytes(16).toString("hex");let p=require("fs").readFileSync(0,"utf8").trim();console.log(s+":"+c.scryptSync(p,s,64).toString("hex"))'`
    Ввести надёжный уникальный пароль через stdin и завершить ввод. Хэш вставить в Netlify, не в репозиторий. Не использовать пароль от других аккаунтов. 

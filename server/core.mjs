@@ -5,6 +5,11 @@ export const randomToken = () => randomBytes(32).toString('base64url');
 export const newStudentCode = () => randomBytes(16).toString('hex').toUpperCase().match(/.{1,8}/g).join('-');
 export const codeHash = s => digest(s.replace(/[\s-]/g,'').toUpperCase());
 export const uuid = s => typeof s === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
+export function hashTeacherPassword(password) {
+  if(typeof password !== 'string' || password.length < 20 || password.length > 256) return null;
+  const salt=randomBytes(16).toString('hex');
+  return salt+':'+scryptSync(password,salt,64).toString('hex');
+}
 export const teacherPasswordMatches = (password, stored) => {
   if(typeof password !== 'string' || password.length > 256 || typeof stored !== 'string') return false;
   const [salt, hash] = stored.split(':');

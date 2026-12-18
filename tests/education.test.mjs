@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID,scryptSync } from 'node:crypto';
 import { handle } from '../netlify/functions/education.mjs';
 import { MATERIALS } from '../server/materials.mjs';
-import { gradeMaterial,publicMaterial } from '../server/core.mjs';
+import { gradeMaterial,publicMaterial,hashTeacherPassword,teacherPasswordMatches } from '../server/core.mjs';
 const origin='https://sample.netlify.app';
 const salt='a'.repeat(32),password='test-password',hash=salt+':'+scryptSync(password,salt,64).toString('hex');
 function mockDb(){
@@ -63,4 +63,13 @@ test('Teacher, two students, permissions, homework, grading, code revocation',as
  assert.equal((await a.call('dashboard')).status,401);
  assert.equal((await a.call('login',{role:'student',code:one.code})).status,401);
  assert.equal((await a.call('login',{role:'student',code:changed.code})).status,200);
+});
+
+test('Preview password is hashed and placeholder is rejected',()=>{
+ const example='unique-test-password-only';
+ const hash=hashTeacherPassword(example);
+ assert.notEqual(hash,example);
+ assert.equal(teacherPasswordMatches(example,hash),true);
+ assert.equal(teacherPasswordMatches('wrong',hash),false);
+ assert.equal(hashTeacherPassword('NOT_CONFIGURED'),null);
 });
