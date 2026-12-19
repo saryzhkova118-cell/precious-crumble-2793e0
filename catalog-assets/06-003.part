@@ -21,6 +21,16 @@ const clips = [
   ["EaOu9c_WR7c", 47, 55],
   ["zIdWLbpNQzk", 4, 12]
 ];
+// Alternate watch pages for devices where the embedded player is unavailable.
+const alternateVideos = [
+  ["0544ab471b0f58778eca75f973e7c4fc", 0],
+  ["cbcbc0a1783030355811c4260f3b180f", 945],
+  ["cbcbc0a1783030355811c4260f3b180f", 0],
+  ["2a5649315f475a50fe89bae30862ffbe", 0],
+  ["cbcbc0a1783030355811c4260f3b180f", 1227],
+  ["525ce44da94c18d1181b5a6bef6df1ef", 0],
+  ["1a548ad6480ff9c587bec51bf63f4796", 0]
+];
 const byId = id => document.getElementById(id);
 const normalize = text => text.toLowerCase().replaceAll("ё", "е").replace(/[^\p{L}\p{N}]/gu, "");
 const input = byId("answer");
@@ -52,17 +62,40 @@ function clearClip() {
   byId("clip").hidden = true;
 }
 
+function showClip() {
+  const [video, start] = clips[index];
+  const source = byId("clip-source");
+  source.textContent = "Открыть в YouTube";
+  source.href = "https://www.youtube.com/watch?v=" + video + "&t=" + start + "s";
+  const controls = source.parentElement;
+  let backup = byId("clip-backup");
+  if (!backup) {
+    backup = document.createElement("a");
+    backup.id = "clip-backup";
+    backup.textContent = "Открыть в RUTUBE";
+    backup.target = "_blank";
+    backup.rel = "noopener";
+    controls.insertBefore(backup, source);
+    byId("player").before(controls);
+  }
+  const [alternate, seconds] = alternateVideos[index];
+  backup.href = "https://rutube.ru/video/" + alternate + "/" + (seconds ? "?t=" + seconds : "");
+  byId("replay").textContent = "Воспроизвести песню";
+  byId("clip").hidden = false;
+  if (!matchMedia("(any-pointer: coarse), (max-width: 700px)").matches) playClip();
+}
+
 function playClip() {
   const [video, start, end] = clips[index];
-  byId("clip-source").href = "https://www.youtube.com/watch?v=" + video + "&t=" + start + "s";
   const frame = document.createElement("iframe");
   frame.title = "Музыкальный фрагмент: " + rounds[index].title;
-  frame.allow = "autoplay; encrypted-media; picture-in-picture";
+  frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+  frame.allowFullscreen = true;
   frame.referrerPolicy = "strict-origin-when-cross-origin";
   frame.src = "https://www.youtube-nocookie.com/embed/" + video
     + "?" + new URLSearchParams({ autoplay: 1, start, end, playsinline: 1, rel: 0 });
-  byId("clip").hidden = false;
   byId("player").replaceChildren(frame);
+  byId("replay").textContent = "Повторить фрагмент";
 }
 
 function renderChoices(round) {
@@ -136,7 +169,7 @@ function resolveRound(correct) {
   byId("song").textContent = "«" + round.title + "»";
   byId("reason").textContent = round.reason;
   byId("song").focus();
-  if (correct) playClip();
+  if (correct) showClip();
 }
 
 byId("guess").addEventListener("submit", event => {
