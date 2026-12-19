@@ -1,5 +1,5 @@
 const totals = {
-  'slovarnye-slova': [10],
+  'slovarnye-slova': [10, 25],
   'orfogrammy-v-korne': [25],
   'prirodnye-zony': [15],
   'ugaday-pesnyu': [6, 7],
