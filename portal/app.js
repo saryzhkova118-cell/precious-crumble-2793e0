@@ -1,11 +1,12 @@
 import orthoArt from './art-o.js';
 import wordArt from './art-s.js';
-const illustrations={...orthoArt,...wordArt};
+import wordArt4 from './art-4.js';
+const illustrations={...orthoArt,...wordArt,...wordArt4};
 const app=document.querySelector('#app'), logout=document.querySelector('#logout'), notice=document.querySelector('#notice');
 let model=null,mode='teacher',page='overview',filter='',timer;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=d=>d?new Date(d.includes('T')?d:d+'T00:00:00').toLocaleDateString('ru-RU'):'Без срока';
-const material=id=>model?.catalog.find(m=>m.id===id)?.title||({'orfogrammy':'Орфограммы в корне','slovarnye':'Словарные слова'}[id]||id);
+const material=id=>model?.catalog.find(m=>m.id===id)?.title||({'orfogrammy':'Орфограммы в корне','slovarnye':'Словарные слова','slovarnye4':'Словарный квест · 4 класс'}[id]||id);
 const student=id=>model?.students.find(s=>s.id===id)?.nickname||'—';
 async function api(action,data,query=''){
  const r=await fetch('/api/education/'+action+query,{method:data===undefined?'GET':'POST',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data),credentials:'same-origin'});
