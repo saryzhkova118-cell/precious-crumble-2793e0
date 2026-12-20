@@ -26,7 +26,7 @@ create table if not exists public.edu_assignments (
 );
 create table if not exists public.edu_attempts (
   id uuid primary key default gen_random_uuid(),
-  assignment_id uuid not null references public.edu_assignments(id) on delete cascade,
+  assignment_id uuid references public.edu_assignments(id) on delete cascade,
   student_id uuid not null references public.edu_students(id) on delete cascade,
   material text not null,
   score int not null,

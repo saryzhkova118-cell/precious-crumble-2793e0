@@ -104,3 +104,17 @@ test('Updated materials keep all original exercise groups, images and multiple-a
  assert.equal(typeof r.mistakes[0].correct,'string');
  answers.n6=['Тундра','Тундра'];assert.throws(()=>gradeMaterial('prirodnye',answers));
 });
+test('Free practice writes an unassigned result and never exposes the journal',async()=>{
+ const db=mockDb(),a=client(db),t=client(db);
+ const q=await a.call('free-quiz',undefined,'?material=orfogrammy');
+ assert.equal(q.status,200);assert.equal(q.material.id,'orfogrammy');assert.equal(q.material.questions.some(x=>'answer' in x),false);
+ const answers=Object.fromEntries(MATERIALS.orfogrammy.questions.map(q=>[q.id,q.answer]));answers.o0='wrong';
+ const b={surname:'Тестов',name:'Алексей',grade:3,attempt_id:randomUUID(),material:'orfogrammy',answers,seconds:12,score:25};
+ assert.equal((await a.call('free-submit',b,'',true)).status,403);
+ assert.equal((await a.call('free-submit',{...b,answers:{}})).status,400);
+ const r=await a.call('free-submit',b);assert.equal(r.status,201);assert.equal(r.score,24);
+ assert.equal((await a.call('free-submit',b)).status,200);
+ assert.equal((await a.call('dashboard')).status,401);
+ await t.call('login',{role:'teacher',password});
+ const d=await t.call('dashboard');assert.equal(d.results.length,1);assert.equal(d.results[0].assignment_id,null);assert.equal(d.assignments.length,0);assert.equal(d.students.length,1);
+});

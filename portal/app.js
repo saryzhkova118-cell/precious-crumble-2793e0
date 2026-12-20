@@ -3,6 +3,7 @@ import wordArt from './art-s.js';
 import wordArt4 from './art-4.js';
 const illustrations={...orthoArt,...wordArt,...wordArt4};
 const app=document.querySelector('#app'), logout=document.querySelector('#logout'), notice=document.querySelector('#notice');
+const practice=new URLSearchParams(location.search).get("practice");
 let model=null,mode='teacher',page='overview',filter='',timer;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=d=>d?new Date(d.includes('T')?d:d+'T00:00:00').toLocaleDateString('ru-RU'):'Без срока';
@@ -23,7 +24,7 @@ function login(message=''){
  for(const id of ['teacher','student'])document.querySelector('#'+id).onclick=()=>{mode=id;login(message)};
  document.querySelector('#login').onsubmit=e=>{e.preventDefault();const fields=Object.fromEntries(new FormData(e.currentTarget));action(e.currentTarget.querySelector('button'),async()=>{await api('login',{role:mode,...fields});page='overview';await refresh()})};
 }
-async function refresh(){try{model=await api('dashboard');logout.hidden=false;render()}catch(e){if(e.status===401||e.status===403)login();else login(e.message)}}
+async function refresh(){if(practice){await renderFreeStart();return}try{model=await api('dashboard');logout.hidden=false;render()}catch(e){if(e.status===401||e.status===403)login();else login(e.message)}}
 logout.onclick=()=>action(logout,async()=>{await api('logout',{});login()});
 const teacherNav=[['overview','Обзор'],['students','Мои ученики'],['materials','Материалы и ДЗ'],['journal','Журнал'],['analytics','Статистика ошибок']];
 function render(){
@@ -51,11 +52,20 @@ function render(){
    c.querySelector('#filter').onchange=e=>{filter=e.target.value;update()};update();
  }
 }
-function journal(rows){return !rows.length?'<p class="muted">Результатов пока нет.</p>':'<div class="tablewrap"><table><thead><tr><th>Дата</th><th>Ученик</th><th>Тема</th><th>Результат</th><th>Время</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+fmt(r.created_at)+'</td><td>'+esc(student(r.student_id))+'</td><td>'+esc(material(r.material))+'</td><td>'+r.score+' / '+r.total+' ('+Math.round(r.score/r.total*100)+'%)</td><td>'+Math.floor(r.duration_seconds/60)+' мин '+r.duration_seconds%60+' сек</td></tr>').join('')+'</tbody></table></div>'}
+function journal(rows){return !rows.length?'<p class="muted">Результатов пока нет.</p>':'<div class="tablewrap"><table><thead><tr><th>Дата</th><th>Ученик</th><th>Тема</th><th>Результат</th><th>Время</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+fmt(r.created_at)+'</td><td>'+esc(student(r.student_id))+'</td><td>'+esc(material(r.material))+(r.assignment_id===null?' <small>(самостоятельно)</small>':'')+'</td><td>'+r.score+' / '+r.total+' ('+Math.round(r.score/r.total*100)+'%)</td><td>'+Math.floor(r.duration_seconds/60)+' мин '+r.duration_seconds%60+' сек</td></tr>').join('')+'</tbody></table></div>'}
 function analytics(rows){const counts={};for(const r of rows)for(const m of r.mistakes)counts[m.topic]=(counts[m.topic]||0)+1;return '<p>Попыток: '+rows.length+'</p>'+(!Object.keys(counts).length?'<p class="muted">Ошибок пока нет.</p>':Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([t,n])=>'<p><strong>'+esc(t)+'</strong>: '+n+' ошибок</p><progress value="'+n+'" max="'+Math.max(...Object.values(counts))+'"></progress>').join(''))}
 function renderStudent(){
  app.innerHTML='<section class="hero"><h1>Привет, '+esc(model.nickname)+'!</h1><p>Выполняй задания. После проверки увидишь свой результат и объяснения.</p></section><section class="panel"><h2>Мои домашние задания</h2>'+(!model.assignments.some(a=>a.active)?'<p>Пока нет доступных заданий. Попроси Светлану Анатольевну назначить тебе задание.</p>':'<div class="grid">'+model.assignments.filter(a=>a.active).map(a=>'<article class="tile"><h3>'+esc(material(a.material))+'</h3><p>Срок: '+fmt(a.due_date)+'</p><button data-quiz="'+a.id+'">Начать</button></article>').join('')+'</div>')+'</section>';
  app.querySelectorAll('[data-quiz]').forEach(b=>b.onclick=()=>action(b,async()=>quiz(await api('quiz',undefined,'?assignment='+encodeURIComponent(b.dataset.quiz)))));
+}
+async function renderFreeStart(){
+ logout.hidden=true;model=null;
+ app.innerHTML='<section class="panel"><p>Загрузка тренажёра…</p></section>';
+ try{
+   const q=await api('free-quiz',undefined,'?material='+encodeURIComponent(practice));
+   app.innerHTML='<section class="panel login"><h1>'+esc(q.material.title)+'</h1><p>'+esc(q.material.description||'')+'</p><form id="free-start">'+identityFields()+'<p class="muted">Укажи свои данные. После выполнения результат будет отправлен Светлане Анатольевне в закрытый журнал.</p><button>Начать</button></form></section>';
+   document.querySelector('#free-start').onsubmit=e=>{e.preventDefault();quiz({...q,free:true,identity:Object.fromEntries(new FormData(e.currentTarget)),attempt_id:crypto.randomUUID()})};
+ }catch(e){app.innerHTML='<section class="panel"><h1>Тренажёр недоступен</h1><p>'+esc(e.message)+'</p><button id="retry">Повторить</button></section>';document.querySelector('#retry').onclick=renderFreeStart}
 }
 function mistakes(r){return r.mistakes.length?'<ul>'+r.mistakes.map(m=>'<li><strong>'+esc(m.prompt)+'</strong><br>Твой ответ: '+esc(m.answer)+'; верно: '+esc(m.correct)+'. '+esc(m.hint)+'</li>').join('')+'</ul>':'<p class="ok">Все ответы верны!</p>'}
 function quiz(q){
@@ -68,7 +78,7 @@ function quiz(q){
    const prev=answers[v.id],art=illustrations[v.image],options=v.options||[];
    return '<fieldset class="question task-card">'+(v.context?'<p class="clue">'+esc(v.context)+'</p>':'')+'<legend class="sr-only">'+esc(v.topic)+'</legend><div class="task-layout '+(art?'with-art':'')+'">'+(art?'<div class="task-picture"><img src="'+esc(art)+'" alt="Иллюстрация к заданию"></div>':'')+'<div class="task-body"><p class="task-prompt">'+esc(v.prompt)+'</p>'+(options.length?'<div class="option-list">'+options.map(o=>'<label class="choice"><input '+(v.multiple?'type="checkbox"':'type="radio" required')+' name="'+esc(v.id)+'" value="'+esc(o)+'" '+((v.multiple?Array.isArray(prev)&&prev.includes(o):prev===o)?'checked':'')+'><span>'+esc(o)+'</span></label>').join('')+'</div>':'<label class="answer-label">Ответ<input required name="'+esc(v.id)+'" maxlength="200" autocomplete="off" spellcheck="false" autocapitalize="off" value="'+esc(prev||'')+'"></label>')+'</div></div></fieldset>';
   }).join('')+'<p class="muted">Ответы проверяются после завершения всех заданий.</p><div class="quiz-actions"><button type="button" class="quiet" id="previous" '+(index===0?'disabled':'')+'>Назад</button><button type="submit">'+(index===groups.length-1?'Проверить и отправить результат':'Далее')+'</button></div></form></section>';
-  document.querySelector('#back').onclick=()=>{if(confirm('Вернуться к заданиям? Ответы в этой попытке не сохранятся.'))renderStudent()};
+  document.querySelector('#back').onclick=()=>{if(confirm('Вернуться к заданиям? Ответы в этой попытке не сохранятся.'))q.free?renderFreeStart():renderStudent()};
   const f=document.querySelector('#quiz-step');
   function capture(validate){
    const data=new FormData(f);
@@ -83,8 +93,9 @@ function quiz(q){
   document.querySelector('#previous').onclick=()=>{capture(false);index--;draw();window.scrollTo(0,0)};
   f.onsubmit=e=>{e.preventDefault();if(!capture(true))return;if(index<groups.length-1){index++;draw();window.scrollTo(0,0);return}
    action(f.querySelector('[type=submit]'),async()=>{
-    const r=await api('submit',{assignment:q.assignment,answers,seconds:Math.round((Date.now()-started)/1000)});
-    app.innerHTML='<section class="panel quiz-panel"><h1>Результат</h1><div class="result-score">'+r.score+' из '+r.total+'</div><p>Результат записан в журнал.</p><h2>Работа над ошибками</h2>'+mistakes(r)+'<button id="return">В личный кабинет</button></section>';
+    const seconds=Math.round((Date.now()-started)/1000);
+    const r=q.free?await api('free-submit',{...q.identity,material:m.id,attempt_id:q.attempt_id,answers,seconds}):await api('submit',{assignment:q.assignment,answers,seconds});
+    app.innerHTML='<section class="panel quiz-panel"><h1>Результат</h1><div class="result-score">'+r.score+' из '+r.total+'</div><p>Результат записан в журнал.</p><h2>Работа над ошибками</h2>'+mistakes(r)+'<button id="return">'+(q.free?'В начало':'В личный кабинет')+'</button></section>';
     document.querySelector('#return').onclick=refresh;window.scrollTo(0,0)
    })
   }

@@ -43,6 +43,24 @@ export async function handle(req,context,db,passwordHash) {
    if(token)await db.remove(tables.t,{token_hash:eq(digest(token))});
    return reply({ok:true},200,{'Set-Cookie':cookie('',0)});
  }
+ if(action==='free-quiz'&&req.method==='GET'){
+   const material=publicMaterial(new URL(req.url).searchParams.get('material'));
+   return material?reply({material}):fail('Тренажёр не найден',404);
+ }
+ if(action==='free-submit'&&req.method==='POST'){
+   const b=await read(),identity=studentIdentity(b);
+   if(!identity||!uuid(b.attempt_id)||!publicMaterial(b.material))return fail('Проверь данные ученика и задания');
+   let result;try{result=gradeMaterial(b.material,b.answers)}catch{return fail('Ответь на все вопросы')}
+   if(!await db.rate(digest('free-ip:'+context.ip),180)||!await db.rate(digest('free-student:'+identity.code_hash),30))return fail('Лимит попыток. Попробуй позже.',429);
+   const student=await findOrRegister(identity);if(!student?.active)return fail('Доступ отключён',403);
+   const entry={id:b.attempt_id,...result,assignment_id:null,student_id:student.id,material:b.material,duration_seconds:Math.min(86400,Math.max(0,Math.round(Number(b.seconds)||0)))};
+   const existing=async()=>first(await db.list(tables.r,{id:eq(b.attempt_id),limit:1}));
+   const same=r=>r&&r.student_id===student.id&&r.material===b.material&&r.assignment_id===null&&r.score===result.score&&r.total===result.total;
+   let old=await existing();
+   if(old)return same(old)?reply(result):fail('Попытка уже записана',409);
+   try{await db.insert(tables.r,entry)}catch(e){old=await existing();if(!same(old))throw e;return reply(result)}
+   return reply(result,201);
+ }
  const session=await lookup();if(!session)return fail('Войдите в личный кабинет',401);
  const teacher=session.role==='teacher';
  const student=!teacher?first(await db.list(tables.s,{...filter(session.student_id),active:eq(true),select:'id,nickname,grade',limit:1})):null;
