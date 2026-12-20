@@ -1,0 +1,17 @@
+import {writtenApi} from './written.js';
+const token=location.hash.slice(1), app=document.querySelector('#handin'), limit=2*1024*1024;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function compress(file){
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error('Выбери фото JPG, PNG или WebP.');
+ // Strip photo metadata and reduce size before uploading, while retaining readable handwriting.
+ const img=await createImageBitmap(file);
+ try{const c=document.createElement('canvas'),s=Math.min(1,1800/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*s));c.height=Math.max(1,Math.round(img.height*s));const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
+ for(const q of [.88,.76,.62]){const data=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(data&&data.size<=limit)return data}throw Error('Фото слишком большое. Сфотографируй одну страницу отдельно.')}finally{img.close()}
+}
+async function load(){
+ try{const x=await writtenApi('info',{token});app.innerHTML='<section class="panel login"><p class="tag">'+esc(x.subject)+'</p><h1>'+esc(x.title)+'</h1>'+(x.instruction?'<p>'+esc(x.instruction)+'</p>':'')+(x.state==='reviewed'?'<h2>Работа проверена</h2><p class="result-score">'+esc(x.mark||'Проверено')+'</p><p class="written-comment">'+esc(x.comment)+'</p>':x.state==='submitted'?'<p class="ok">Работа отправлена. Открой эту же ссылку позднее, чтобы узнать результат.</p>':x.expired?'<p class="notice">Срок загрузки истёк. Попроси новую ссылку у репетитора.</p>':'<p>Сфотографируй тетрадь: не больше трёх страниц. Проверь, что все слова и числа хорошо видны. Не фотографируй лица, документы и другие личные данные.</p>'+(x.state==='uploading'?'<p class="notice">Предыдущая загрузка не завершена. Выбери те же фотографии в том же порядке.</p>':'')+'<form id="handin-form"><label>Фотографии<input type="file" id="photos" accept="image/jpeg,image/png,image/webp" multiple required></label><button>Отправить работу</button><p id="handin-progress" role="status"></p></form>')+'</section>';
+ const f=document.querySelector('#handin-form');if(!f)return;
+ f.onsubmit=async e=>{e.preventDefault();const files=[...document.querySelector('#photos').files],button=f.querySelector('button'),progress=document.querySelector('#handin-progress');if(files.length<1||files.length>3){progress.textContent='Выбери от одной до трёх фотографий.';return}button.disabled=true;try{progress.textContent='Подготовка фотографий…';const images=[];for(const file of files)images.push(await compress(file));const r=await writtenApi('reserve',{token,files:images.map(x=>({mime:x.type,size:x.size}))});for(let i=0;i<images.length;i++){progress.textContent='Фото '+(i+1)+' из '+images.length+'…';if(r.uploads[i].done)continue;const res=await fetch(r.uploads[i].url,{method:'PUT',body:images[i],headers:{'Content-Type':r.uploads[i].mime}});if(!res.ok)throw Error('Не удалось загрузить фото. Попробуй ещё раз.')}await writtenApi('finish',{token});await load()}catch(e){progress.textContent=e.message||'Не удалось отправить работу.'}finally{button.disabled=false}};
+ }catch(e){app.innerHTML='<section class="panel login"><h1>Письменная работа</h1><p class="notice">'+esc(e.message)+'</p><p>Попроси репетитора прислать действующую ссылку.</p></section>'}
+}
+load();

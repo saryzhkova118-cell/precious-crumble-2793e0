@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {handleWritten} from '../netlify/functions/written.mjs';
+import {digest} from '../server/core.mjs';
+import {randomUUID} from 'node:crypto';
+const origin='https://test.netlify.app',cookie='edu_session='+'a'.repeat(43),student=randomUUID(), studentCookie='edu_session='+'b'.repeat(43);
+function setup(){
+ const works=[],students=[{id:student,active:true}],sessions=[{token_hash:digest('a'.repeat(43)),role:'teacher'},{token_hash:digest('b'.repeat(43)),role:'student'}],files=new Map();
+ const matches=(x,q)=>Object.entries(q).every(([k,v])=>String(v).startsWith('eq.')?String(x[k])===v.slice(3):String(v).startsWith('in.(')?v.slice(4,-1).split(',').includes(x[k]):true);
+ const db={list:async(t,q)=>(t==='edu_sessions'?sessions:t==='edu_students'?students:works).filter(x=>matches(x,q)),insert:async(t,b)=>{const x={id:randomUUID(),state:'waiting',photos:[],reserved_bytes:0,upload_until:new Date(Date.now()+3600000).toISOString(),...b};works.push(x);return [x]},update:async(t,q,b)=>works.filter(x=>matches(x,q)).map(x=>Object.assign(x,b))};
+ const storage={size:async p=>files.get(p)??-1,prepare:async p=>'https://storage.example/'+p,download:async p=>'https://storage.example/'+p,remove:async paths=>paths.forEach(p=>files.delete(p))};
+ const req=(action,b,auth='',query='',o=origin)=>handleWritten(new Request(origin+'/api/written/'+action+query,{method:b===undefined?'GET':'POST',headers:{cookie:auth,origin:o,'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b)}),{params:{action}},db,storage);
+ return {req,works,files,students};
+}
+test('only teacher creates assignments and sees photos, link owner sees only own approved feedback',async()=>{
+ const {req,works,files}=setup(), b={student_id:student,title:'Состав слова',subject:'Русский язык'};
+ assert.equal((await req('create',b,studentCookie)).status,403);
+ assert.equal((await req('create',b,cookie,'','https://foreign.example')).status,403);
+ const {id,token}=await (await req('create',b,cookie)).json();
+ assert.equal((await req('list',undefined,studentCookie)).status,403);
+ assert.equal((await req('info',{token:'z'.repeat(43)})).status,404);
+ assert.equal((await req('reserve',{token,files:[{mime:'text/html',size:10}]})).status,400);
+ const reserved=await (await req('reserve',{token,files:[{mime:'image/jpeg',size:100}]})).json();
+ assert.equal(reserved.uploads.length,1);
+ assert.equal(works[0].reserved_bytes,2097152);
+ const query='?id='+id+'&i=0';
+ assert.equal((await req('photo',undefined,'',query)).status,403);
+ assert.equal((await req('photo',undefined,cookie,query)).status,404);
+ assert.equal((await req('finish',{token})).status,400);
+ files.set(works[0].photos[0].path,100);
+ assert.equal((await req('finish',{token})).status,200);
+ assert.equal((await req('photo',undefined,cookie,query)).status,302);
+ const before=await (await req('info',{token})).json();
+ assert.equal(before.state,'submitted');assert.equal(before.comment,'');assert.equal('student_id' in before,false);assert.deepEqual(before.photos,[]);
+ assert.equal((await req('review',{id,comment:'Проверь окончание',mark:'4'},studentCookie)).status,403);
+ assert.equal((await req('review',{id,comment:'Проверь окончание',mark:'4'},cookie)).status,200);
+ const after=await (await req('info',{token})).json();assert.equal(after.comment,'Проверь окончание');assert.equal(after.mark,'4');
+ assert.equal((await req('reserve',{token,files:[{mime:'image/jpeg',size:100}]})).status,409);
+ assert.equal((await req('close',{id},cookie)).status,200);
+ assert.equal((await req('info',{token})).status,404);
+});

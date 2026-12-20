@@ -13,7 +13,8 @@ function metadata(b){
  return {title,subject,description,grade,kind:b.kind,shared:b.shared};
 }
 function validLink(value){try{const u=new URL(clean(value));return u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=2048?u.href:null}catch{return null}}
-export function createStorage(url,key,request=fetch){
+export function createStorage(url,key,request=fetch,settings={}){
+ const bucket=settings.bucket||"edu-teacher-materials", limit=settings.max||max, allowed=settings.types||Object.values(types);
  const root=url.replace(/\/$/,'')+'/storage/v1', headers={apikey:key,'Content-Type':'application/json'};
  if(!key.startsWith('sb_secret_'))headers.Authorization='Bearer '+key;
  const call=(path,method='GET',body,extra={})=>request(root+path,{method,headers:{...headers,...extra},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
@@ -22,12 +23,13 @@ export function createStorage(url,key,request=fetch){
   const r=await call('/bucket/'+bucket);
   if(r.ok){let b=await r.json();if(b.public!==false)throw Error('Bucket not private');return}
   if(r.status!==404&&r.status!==400)throw Error('Bucket lookup failed');
-  const created=await call('/bucket','POST',{id:bucket,name:bucket,public:false,file_size_limit:max,allowed_mime_types:[...new Set(Object.values(types))]});
+  const created=await call('/bucket','POST',{id:bucket,name:bucket,public:false,file_size_limit:limit,allowed_mime_types:[...new Set(allowed)]});
   if(!created.ok){const retry=await call('/bucket/'+bucket);if(!retry.ok||(await retry.json()).public!==false)throw Error('Bucket creation failed')}
  }
  function signedPath(value){if(typeof value!=='string')throw Error('Missing signed URL');const u=new URL(value,root+'/');if(u.origin!==new URL(root).origin)throw Error('Invalid storage URL');return u.pathname.startsWith('/storage/v1/')?u.href:root+u.pathname+u.search}
  return {
   async prepare(path){await ensureBucket();const out=await requireOk(await call('/object/upload/sign/'+bucket+'/'+path,'POST',{}, {'x-upsert':'false'}));return signedPath(out.url||out.signedURL||out.signedUrl)},
+  async remove(paths){if(!paths.length)return;await requireOk(await call('/object/'+bucket,'DELETE',{prefixes:paths}))},
   async size(path){const rows=await requireOk(await call('/object/list/'+bucket,'POST',{prefix:'',search:path,limit:10}));return Number(rows.find(r=>r.name===path)?.metadata?.size??-1)},
   async download(path,name){const out=await requireOk(await call('/object/sign/'+bucket+'/'+path,'POST',{expiresIn:300}));const u=new URL(signedPath(out.signedURL||out.signedUrl||out.url));u.searchParams.set('download',name);return u.href}
  };
