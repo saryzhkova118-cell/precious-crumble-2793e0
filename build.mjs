@@ -32,9 +32,16 @@ await Promise.all(inherited.map(async ({file,sha256,parts}) => {
   await writeFile(target,bytes);
 }));
 async function loadPublished(name) {
-  const response = await fetch(new URL(name,published), {signal:AbortSignal.timeout(30000)});
-  if (!response.ok) throw new Error('Cannot recover published material: ' + name + ' (' + response.status + ')');
-  return Buffer.from(await response.arrayBuffer());
+  const origins = [published, new URL('https://6b263221e3f1e402d5ab2acd--precious-crumble-2793e0.netlify.app/')];
+  let failure;
+  for (const origin of [...origins, ...origins]) {
+    try {
+      const response = await fetch(new URL(name,origin), {signal:AbortSignal.timeout(30000)});
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return Buffer.from(await response.arrayBuffer());
+    } catch (error) { failure = error; }
+  }
+  throw new Error('Cannot recover published material: ' + name + ': ' + failure);
 }
 const assets = await readdir(directory, {withFileTypes:true});
 const entries = await Promise.all(assets
