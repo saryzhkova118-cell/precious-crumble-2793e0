@@ -1,3 +1,4 @@
+import { mountLibrary } from './library.js';
 import orthoArt from './art-o.js';
 import wordArt from './art-s.js';
 import wordArt4 from './art-4.js';
@@ -26,7 +27,7 @@ function login(message=''){
 }
 async function refresh(){if(practice){await renderFreeStart();return}try{model=await api('dashboard');logout.hidden=false;render()}catch(e){if(e.status===401||e.status===403)login();else login(e.message)}}
 logout.onclick=()=>action(logout,async()=>{await api('logout',{});login()});
-const teacherNav=[['overview','Обзор'],['students','Мои ученики'],['materials','Материалы и ДЗ'],['journal','Журнал'],['analytics','Статистика ошибок']];
+const teacherNav=[['overview','Обзор'],['students','Мои ученики'],['library','Мои материалы'],['materials','Домашние задания'],['journal','Журнал'],['analytics','Статистика ошибок']];
 function render(){
  if(model.role==='student'){renderStudent();return}
  app.innerHTML='<div class="hero"><p class="tag">Личный кабинет репетитора</p><h1>Светлана Анатольевна</h1><p>Ученики, домашние задания и результаты в одном месте.</p></div><nav class="nav" aria-label="Разделы">'+teacherNav.map(([id,name])=>'<button class="quiet" data-nav="'+id+'" '+(page===id?'aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav><div id="content"></div>';
@@ -41,6 +42,7 @@ function render(){
    c.querySelector('#create-student').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);action(e.target.querySelector('button'),async()=>{await api('student',Object.fromEntries(f));await refresh();say('Ученик добавлен')})};
    c.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>action(b,async()=>{await api('access',{id:b.dataset.id,operation:b.dataset.op});await refresh()}));
  }
+ if(page==='library'){mountLibrary(c,model.catalog,say);return}
  if(page==='materials'){
    c.innerHTML='<section class="panel"><h2>Библиотека тренажёров</h2><div class="grid">'+model.catalog.map(m=>'<article class="tile"><span class="tag">'+m.grade+' класс · '+esc(m.subject)+'</span><h3>'+esc(m.title)+'</h3><p>'+esc(m.description||m.total+' вопросов')+'</p><p class="muted">Автопроверка · журнал результатов</p></article>').join('')+'</div><h2>Назначить домашнее задание</h2>'+(!model.students.some(s=>s.active)?'<p>Сначала добавь ученика.</p>':'<form id="assign"><div class="grid"><div><label for="student-id">Ученик</label><select name="student_id" id="student-id">'+model.students.filter(s=>s.active).map(s=>'<option value="'+s.id+'">'+esc(s.nickname)+'</option>').join('')+'</select></div><div><label for="material">Тема</label><select id="material" name="material">'+model.catalog.map(m=>'<option value="'+m.id+'">'+esc(m.title)+'</option>').join('')+'</select></div><div><label for="due">Срок</label><input id="due" name="due_date" type="date"></div></div><label for="note">Заметка для репетитора (необязательно)</label><textarea id="note" name="note" maxlength="500" rows="2"></textarea><button>Выдать задание</button></form>')+'</section><section class="panel"><h2>Выданные задания</h2>'+(!model.assignments.length?'<p class="muted">Пока заданий нет.</p>':'<div class="grid">'+model.assignments.map(a=>'<article class="tile"><h3>'+esc(material(a.material))+'</h3><p>'+esc(student(a.student_id))+' · '+fmt(a.due_date)+'</p><p>'+esc(a.note)+'</p><button class="quiet" data-assign="'+a.id+'" data-active="'+!a.active+'">'+(a.active?'Закрыть доступ':'Открыть доступ')+'</button></article>').join('')+'</div>')+'</section>';
    const f=c.querySelector('#assign');if(f)f.onsubmit=e=>{e.preventDefault();action(f.querySelector('button'),async()=>{await api('assign',Object.fromEntries(new FormData(f)));say('Задание назначено');await refresh()})};
